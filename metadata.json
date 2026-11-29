@@ -1,0 +1,6 @@
+{
+  "name": "SilenceFlow",
+  "description": "Mobile-first keyframe motion-graphics and video editor with WebGL2 compositing, 600+ GLSL effects, expressions, Magic Touch cutout, and offline MP4 export.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
