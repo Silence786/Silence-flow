@@ -1,0 +1,54 @@
+name: Build SilenceFlow APK
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip any zip files
+        run: |
+          for z in *.zip; do
+            [ -e "$z" ] && unzip -q -o "$z" -d extracted
+          done
+          true
+      - name: Find Android project
+        run: |
+          S=$(find . -maxdepth 5 \( -name settings.gradle.kts -o -name settings.gradle \) -not -path "*/node_modules/*" | head -n1)
+          if [ -z "$S" ]; then
+            echo "Android project nahi mila. Repository ke files:"
+            find . -maxdepth 3 -not -path "./.git/*" | head -50
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$S")" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.3.1
+      - name: Create debug keystore
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: >
+          keytool -genkey -v -keystore debug.keystore
+          -storepass android -alias androiddebugkey -keypass android
+          -keyalg RSA -keysize 2048 -validity 10000
+          -dname "CN=Android Debug,O=Android,C=US"
+      - name: Accept Android licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+      - name: Build debug APK
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          if [ -f gradlew ]; then
+            chmod +x gradlew
+            ./gradlew assembleDebug --no-daemon
+          else
+            gradle assembleDebug --no-daemon
+          fi
+      - name: Rename APK
+        run: cp "$(find "$PROJECT_DIR" -path '*outputs/apk/debug/*.apk' | head -n1)" SilenceFlow.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SilenceFlow-apk
+          path: SilenceFlow.apk
